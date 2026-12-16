@@ -8,7 +8,7 @@ rust-version.workspace = true
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "AMD FidelityFX FSR 3 Upscaler for wgpu"
+description = "AMD FidelityFX FSR 3 Upscaler and frame interpolation for wgpu"
 readme = "../README.md"
 
 [dependencies]
@@ -23,3 +23,5 @@ pollster.workspace = true
 
 [dev-dependencies]
 wgpu = { workspace = true, features = ["vulkan", "metal", "dx12"] }
+# Checks the frame interpolation shaders against naga's SPIR-V frontend without a GPU.
+naga = { version = "30", features = ["spv-in"] }

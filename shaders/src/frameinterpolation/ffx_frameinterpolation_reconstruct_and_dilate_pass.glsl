@@ -25,14 +25,13 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
 
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPUT_MOTION_VECTORS                0
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPUT_DEPTH                         1
-
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME  2
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_DILATED_MOTION_VECTORS              3
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_DILATED_DEPTH                       4
-
-#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                   5
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPUT_MOTION_VECTORS                  0
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPUT_DEPTH                           1
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME    2
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_DILATED_MOTION_VECTORS                3
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_DILATED_DEPTH                         4
+#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                     5
 
 #include "frameinterpolation/ffx_frameinterpolation_callbacks_glsl.h"
 #include "frameinterpolation/ffx_frameinterpolation_common.h"

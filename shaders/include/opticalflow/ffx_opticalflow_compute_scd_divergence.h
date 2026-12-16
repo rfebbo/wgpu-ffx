@@ -89,10 +89,15 @@ void ComputeSCDHistogramsDivergence(FfxInt32x3 iGlobalId, FfxInt32x2 iLocalId, F
     FFX_GROUP_MEMORY_BARRIER;
 
     if (iLocalIndex < 32) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 32];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 16) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 16];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 8 ) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 8];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 4 ) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 4];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 2 ) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 2];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 1 ) tempBuffer[iLocalIndex] += tempBuffer[iLocalIndex + 1];
     FFX_GROUP_MEMORY_BARRIER;
 
@@ -114,10 +119,15 @@ void ComputeSCDHistogramsDivergence(FfxInt32x3 iGlobalId, FfxInt32x2 iLocalId, F
     FFX_GROUP_MEMORY_BARRIER;
 
     if (iLocalIndex < 32) tempBuffer2[iLocalIndex] += tempBuffer2[iLocalIndex + 32];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 16) tempBuffer2[iLocalIndex] += tempBuffer2[iLocalIndex + 16];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 8 ) tempBuffer2[iLocalIndex] += tempBuffer2[iLocalIndex + 8];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 4 ) tempBuffer2[iLocalIndex] += tempBuffer2[iLocalIndex + 4];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
     if (iLocalIndex < 2 ) tempBuffer2[iLocalIndex] += tempBuffer2[iLocalIndex + 2];
+    FFX_GROUP_MEMORY_BARRIER; // wgpu-ffx: the SDK relies on lockstep lanes below 32; a barrier per step makes it portable
 
     if (iLocalIndex == 0)
     {

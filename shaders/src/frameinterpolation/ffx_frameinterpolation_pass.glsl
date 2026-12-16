@@ -24,22 +24,20 @@
 
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
-// Needed for rw_output declaration
-#extension GL_EXT_shader_image_load_formatted : require
 
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X              0
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y              1
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X      2
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y      3
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_PREVIOUS_INTERPOLATION_SOURCE           4
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE            5
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISOCCLUSION_MASK                       6
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                      7
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_COUNTERS                                8
-
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT                                  9
-
-#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                       10
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X            0
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y            1
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X    2
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y    3
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_PREVIOUS_INTERPOLATION_SOURCE         4
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE          5
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISOCCLUSION_MASK                     6
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                    7
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_COUNTERS                              8
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT                                9
+#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                     10
+#define FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP                      11
 
 #include "frameinterpolation/ffx_frameinterpolation_callbacks_glsl.h"
 #include "frameinterpolation/ffx_frameinterpolation_common.h"

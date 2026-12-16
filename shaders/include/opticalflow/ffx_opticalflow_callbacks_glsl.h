@@ -199,17 +199,19 @@ uint NumWorkGroups()
     //    globallycoherent RWTexture2D<FfxUInt32>   rw_optical_flow_global_motion_search: FFX_OPTICALFLOW_DECLARE_UAV(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_GLOBAL_MOTION_SEARCH);
     //    layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_GLOBAL_MOTION_SEARCH, r32ui) coherent uniform uimage2D   rw_optical_flow_global_motion_search;
     //#endif
+    // wgpu-ffx: naga's SPIR-V frontend has no OpImageTexelPointer (image atomics), so the scene change
+    // detection resources, which are 1-texel-high r32 images in the SDK, are storage buffers here.
     #if defined FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM
-        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM, r32ui)         uniform uimage2D   rw_optical_flow_scd_histogram;
+        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM) coherent buffer RwScdHistogram_t { FfxUInt32 data[]; } rw_optical_flow_scd_histogram;
     #endif
     #if defined FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_PREVIOUS_HISTOGRAM
-        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_PREVIOUS_HISTOGRAM, r32f) uniform image2D   rw_optical_flow_scd_previous_histogram;
+        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_PREVIOUS_HISTOGRAM) buffer RwScdPreviousHistogram_t { FfxFloat32 data[]; } rw_optical_flow_scd_previous_histogram;
     #endif
     #if defined FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP
-        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP, r32ui)              uniform uimage2D   rw_optical_flow_scd_temp;
+        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP) coherent buffer RwScdTemp_t { FfxUInt32 data[]; } rw_optical_flow_scd_temp;
     #endif
     #if defined FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT
-        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT, r32ui)            uniform uimage2D   rw_optical_flow_scd_output;
+        layout (set = 0, binding = FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT) coherent buffer RwScdOutput_t { FfxUInt32 data[]; } rw_optical_flow_scd_output;
     #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_SRV_INPUT_COLOR)
@@ -389,79 +391,79 @@ FfxUInt32 AtomicIncrementGlobalMotionValue(FfxInt32 index)
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM)
 FfxUInt32 LoadRwSCDHistogram(FfxInt32 iIndex)
 {
-    return imageLoad(rw_optical_flow_scd_histogram, FfxInt32x2(iIndex, 0)).x;
+    return rw_optical_flow_scd_histogram.data[iIndex];
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM)
 void StoreSCDHistogram(FfxInt32 iIndex, FfxUInt32 value)
 {
-    imageStore(rw_optical_flow_scd_histogram, FfxInt32x2(iIndex, 0), FfxUInt32x4(value, 0, 0, 0));
+    rw_optical_flow_scd_histogram.data[iIndex] = value;
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_HISTOGRAM)
 void AtomicIncrementSCDHistogram(FfxInt32 iIndex, FfxUInt32 valueToAdd)
 {
-    imageAtomicAdd(rw_optical_flow_scd_histogram, FfxInt32x2(iIndex, 0), valueToAdd);
+    atomicAdd(rw_optical_flow_scd_histogram.data[iIndex], valueToAdd);
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_PREVIOUS_HISTOGRAM)
 FfxFloat32 LoadRwSCDPreviousHistogram(FfxInt32 iIndex)
 {
-    return imageLoad(rw_optical_flow_scd_previous_histogram, FfxInt32x2(iIndex, 0)).x;
+    return rw_optical_flow_scd_previous_histogram.data[iIndex];
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_PREVIOUS_HISTOGRAM)
 void StoreSCDPreviousHistogram(FfxInt32 iIndex, FfxFloat32 value)
 {
-    imageStore(rw_optical_flow_scd_previous_histogram, FfxInt32x2(iIndex, 0), FfxFloat32x4(value, 0.0, 0.0, 0.0));
+    rw_optical_flow_scd_previous_histogram.data[iIndex] = value;
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP)
 FfxUInt32 LoadRwSCDTemp(FfxInt32 iIndex)
 {
-    return imageLoad(rw_optical_flow_scd_temp, FfxInt32x2(iIndex, 0)).x;
+    return rw_optical_flow_scd_temp.data[iIndex];
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP)
 void AtomicIncrementSCDTemp(FfxInt32 iIndex, FfxUInt32 valueToAdd)
 {
-    imageAtomicAdd(rw_optical_flow_scd_temp, FfxInt32x2(iIndex, 0), valueToAdd);
+    atomicAdd(rw_optical_flow_scd_temp.data[iIndex], valueToAdd);
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_TEMP)
 void ResetSCDTemp()
 {
-    imageStore(rw_optical_flow_scd_temp, FfxInt32x2(0, 0), FfxUInt32x4(0, 0, 0, 0));
-    imageStore(rw_optical_flow_scd_temp, FfxInt32x2(1, 0), FfxUInt32x4(0, 0, 0, 0));
-    imageStore(rw_optical_flow_scd_temp, FfxInt32x2(2, 0), FfxUInt32x4(0, 0, 0, 0));
+    rw_optical_flow_scd_temp.data[0] = 0;
+    rw_optical_flow_scd_temp.data[1] = 0;
+    rw_optical_flow_scd_temp.data[2] = 0;
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT)
 FfxUInt32 LoadRwSCDOutput(FfxInt32 iIndex)
 {
-    return imageLoad(rw_optical_flow_scd_output, FfxInt32x2(iIndex, 0)).x;
+    return rw_optical_flow_scd_output.data[iIndex];
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT)
 void StoreSCDOutput(FfxInt32 iIndex, FfxUInt32 value)
 {
-    imageStore(rw_optical_flow_scd_output, FfxInt32x2(iIndex, 0), FfxUInt32x4(value, 0, 0, 0));
+    rw_optical_flow_scd_output.data[iIndex] = value;
 }
 #endif
 
 #if defined(FFX_OPTICALFLOW_BIND_UAV_OPTICAL_FLOW_SCD_OUTPUT)
 FfxUInt32 AtomicIncrementSCDOutput(FfxInt32 iIndex, FfxUInt32 valueToAdd)
 {
-    return imageAtomicAdd(rw_optical_flow_scd_output, FfxInt32x2(iIndex, 0), valueToAdd);
+    return atomicAdd(rw_optical_flow_scd_output.data[iIndex], valueToAdd);
 }
 #endif
 

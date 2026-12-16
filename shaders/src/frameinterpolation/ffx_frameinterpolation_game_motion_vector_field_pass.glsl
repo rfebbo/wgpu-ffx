@@ -25,16 +25,16 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
 
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_MOTION_VECTORS                  0
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_DEPTH                           1
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_PREVIOUS_INTERPOLATION_SOURCE           2
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE            3
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISTORTION_FIELD                        4
-
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_X              5
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_Y              6
-
-#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                       7
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_MOTION_VECTORS           0
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_DEPTH                    1
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_PREVIOUS_INTERPOLATION_SOURCE    2
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE     3
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISTORTION_FIELD                 4
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_X       5
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_Y       6
+#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                7
+#define FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP                 8
 
 #include "frameinterpolation/ffx_frameinterpolation_callbacks_glsl.h"
 #include "frameinterpolation/ffx_frameinterpolation_common.h"

@@ -33,12 +33,22 @@
 /// A define value for positive infinity.
 ///
 /// @ingroup GPUCore
+#if defined(FFX_GPU_NO_INFINITY_LITERALS) && FFX_GPU_NO_INFINITY_LITERALS
+// wgpu-ffx: naga rejects infinite float constants. The largest finite float gives the same results in
+// the ffx*GreaterThanZero / Signed helpers for every normal input (and 0 instead of NaN for 0 * inf).
+#define FFX_POSITIVE_INFINITY_FLOAT ffxAsFloat(0x7f7fffffu)
+#else
 #define FFX_POSITIVE_INFINITY_FLOAT ffxAsFloat(0x7f800000u)
+#endif
 
 /// A define value for negative infinity.
 ///
 /// @ingroup GPUCore
+#if defined(FFX_GPU_NO_INFINITY_LITERALS) && FFX_GPU_NO_INFINITY_LITERALS
+#define FFX_NEGATIVE_INFINITY_FLOAT ffxAsFloat(0xff7fffffu)
+#else
 #define FFX_NEGATIVE_INFINITY_FLOAT ffxAsFloat(0xff800000u)
+#endif
 
 /// A define value for PI.
 /// 

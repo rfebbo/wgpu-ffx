@@ -25,17 +25,17 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
 
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X              0
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y              1
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME      2
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_DEPTH                           3
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME  4
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                      5
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISTORTION_FIELD                        6
-
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_DISOCCLUSION_MASK                       7
-
-#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                       8
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X                0
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y                1
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME        2
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DILATED_DEPTH                             3
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME    4
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                        5
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_DISTORTION_FIELD                          6
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_DISOCCLUSION_MASK                         7
+#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                         8
+#define FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP                          9
 
 #include "frameinterpolation/ffx_frameinterpolation_callbacks_glsl.h"
 #include "frameinterpolation/ffx_frameinterpolation_common.h"

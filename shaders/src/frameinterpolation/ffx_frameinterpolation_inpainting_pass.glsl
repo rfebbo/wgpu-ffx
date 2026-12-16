@@ -24,17 +24,15 @@
 
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
-// Needed for rw_output declaration
-#extension GL_EXT_shader_image_load_formatted : require
 
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_SCENE_CHANGE_DETECTION     0
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                      1
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_PRESENT_BACKBUFFER                      2
-#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE            3
-
-#define FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT                                  7
-
-#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                       8
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_SCENE_CHANGE_DETECTION    0
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_INPAINTING_PYRAMID                     1
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_PRESENT_BACKBUFFER                     2
+#define FFX_FRAMEINTERPOLATION_BIND_SRV_CURRENT_INTERPOLATION_SOURCE           3
+#define FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT                                 4
+#define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION                      5
+#define FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP                       6
 
 #include "frameinterpolation/ffx_frameinterpolation_callbacks_glsl.h"
 #include "frameinterpolation/ffx_frameinterpolation_common.h"

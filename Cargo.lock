@@ -1025,6 +1025,7 @@ dependencies = [
  "bitflags",
  "bytemuck",
  "half",
+ "naga",
  "pollster",
  "thiserror",
  "wgpu",

@@ -25,8 +25,7 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
 
-#define FFX_WAVE 1
-#extension GL_KHR_shader_subgroup_basic : require
+// wgpu-ffx: no wave operations (see GroupSum64/GroupMin64 in ffx_opticalflow_compute_optical_flow_v5.h).
 
 #define FFX_OPTICALFLOW_BIND_SRV_OPTICAL_FLOW_INPUT                0
 #define FFX_OPTICALFLOW_BIND_SRV_OPTICAL_FLOW_PREVIOUS_INPUT       1

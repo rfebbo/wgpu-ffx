@@ -1,0 +1,21 @@
+[path]
+subdirectory = "opticalflow"
+prefix = "ffx_opticalflow_"
+suffix = "_pass"
+# With -O, spirv-opt merges this pass's loop bodies into their continue blocks in a way naga's SPIR-V
+# frontend scopes wrongly ("Used by a statement before it was introduced into the scope").
+unoptimized = ["ffx_opticalflow_generate_scd_histogram_pass"]
+
+[base]
+FFX_GPU = 1
+FFX_GLSL = 1
+# We can't use waves yet as spirv-in doesn't support QuadOps yet
+FFX_SPD_NO_WAVE_OPERATIONS = 1
+# naga rejects infinite float constants (see ffx_core_gpu_common.h)
+FFX_GPU_NO_INFINITY_LITERALS = 1
+
+[permutations]
+# Shaders currently require u16 support to use f16
+FFX_HALF = [0]
+# No way for subgroup size control currently.
+FFX_WAVE64 = [0]

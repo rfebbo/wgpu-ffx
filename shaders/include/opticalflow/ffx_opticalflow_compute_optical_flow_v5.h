@@ -43,6 +43,7 @@ FFX_GROUPSHARED FfxUInt32 sadMapBuffer[4][SearchRadiusY * 2][(SearchRadiusX * 2)
 FFX_GROUPSHARED FfxUInt32 sWaveSad[MaxWaves];
 FFX_GROUPSHARED FfxUInt32 sWaveMin[MaxWaves];
 
+#if defined(FFX_WAVE)
 FfxUInt32 BlockSad64(FfxUInt32 blockSadSum, FfxInt32 iLocalIndex, FfxInt32 iLaneToBlockId, FfxInt32 block)
 {
     if (iLaneToBlockId != block)
@@ -86,6 +87,67 @@ FfxUInt32 SadMapMinReduction256(FfxInt32x2 iSearchId, FfxInt32 iLocalIndex)
 
     return min0123;
 }
+
+#else // #if defined(FFX_WAVE)
+
+// wgpu-ffx: naga's SPIR-V frontend has no subgroup elect/ballot support and wgpu cannot fix the subgroup
+// size, so the 64-lane wave reductions are done through group-shared memory instead. The result is
+// identical: the sum/min over all 64 invocations of the workgroup (ThreadCount), which is what the SDK
+// computes with one wave64 op or two wave32 ops combined through sWaveSad/sWaveMin.
+FFX_GROUPSHARED FfxUInt32 sGroupReduce[ThreadCount];
+
+FfxUInt32 GroupSum64(FfxUInt32 value, FfxInt32 iLocalIndex)
+{
+    sGroupReduce[iLocalIndex] = value;
+    FFX_GROUP_MEMORY_BARRIER;
+    for (FfxInt32 stride = ThreadCount / 2; stride > 0; stride >>= 1)
+    {
+        if (iLocalIndex < stride)
+        {
+            sGroupReduce[iLocalIndex] += sGroupReduce[iLocalIndex + stride];
+        }
+        FFX_GROUP_MEMORY_BARRIER;
+    }
+    FfxUInt32 result = sGroupReduce[0];
+    FFX_GROUP_MEMORY_BARRIER;
+    return result;
+}
+
+FfxUInt32 GroupMin64(FfxUInt32 value, FfxInt32 iLocalIndex)
+{
+    sGroupReduce[iLocalIndex] = value;
+    FFX_GROUP_MEMORY_BARRIER;
+    for (FfxInt32 stride = ThreadCount / 2; stride > 0; stride >>= 1)
+    {
+        if (iLocalIndex < stride)
+        {
+            sGroupReduce[iLocalIndex] = ffxMin(sGroupReduce[iLocalIndex], sGroupReduce[iLocalIndex + stride]);
+        }
+        FFX_GROUP_MEMORY_BARRIER;
+    }
+    FfxUInt32 result = sGroupReduce[0];
+    FFX_GROUP_MEMORY_BARRIER;
+    return result;
+}
+
+FfxUInt32 BlockSad64(FfxUInt32 blockSadSum, FfxInt32 iLocalIndex, FfxInt32 iLaneToBlockId, FfxInt32 block)
+{
+    if (iLaneToBlockId != block)
+    {
+        blockSadSum = 0u;
+    }
+    return GroupSum64(blockSadSum, iLocalIndex);
+}
+
+FfxUInt32 SadMapMinReduction256(FfxInt32x2 iSearchId, FfxInt32 iLocalIndex)
+{
+    FfxUInt32 min01 = ffxMin(sadMapBuffer[0][iSearchId.y][iSearchId.x], sadMapBuffer[1][iSearchId.y][iSearchId.x]);
+    FfxUInt32 min23 = ffxMin(sadMapBuffer[2][iSearchId.y][iSearchId.x], sadMapBuffer[3][iSearchId.y][iSearchId.x]);
+    FfxUInt32 min0123 = ffxMin(min01, min23);
+    return GroupMin64(min0123, iLocalIndex);
+}
+
+#endif // #if defined(FFX_WAVE)
 
 void LoadSearchBuffer(FfxInt32 iLocalIndex, FfxInt32x2 iPxPosShifted)
 {

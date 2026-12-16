@@ -25,8 +25,8 @@
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
 
+// wgpu-ffx: bindings are numbered densely in the order the host lists them (wgpu-ffx/src/frame_interpolation.rs).
 #define FFX_FRAMEINTERPOLATION_BIND_SRV_OUTPUT                          0
-
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_COUNTERS                        1
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_0     2
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_1     3
@@ -41,7 +41,6 @@
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_10    12
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_11    13
 #define FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_12    14
-
 #define FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION               15
 #define FFX_FRAMEINTERPOLATION_BIND_CB_INPAINTING_PYRAMID               16
 

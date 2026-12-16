@@ -26,8 +26,11 @@
 
 mod clear_buffer;
 mod constants;
+mod fi_pass;
+pub mod frame_interpolation;
 mod jitter;
 mod lanczos2;
+mod optical_flow;
 mod pass;
 mod rcas;
 mod resources;
@@ -48,6 +51,12 @@ use crate::{
 // Re-export validation types
 pub use jitter::*;
 pub use validation::FsrDispatchError;
+
+// Frame interpolation (FSR 3.1 frame generation), independent of the upscaler.
+pub use frame_interpolation::{
+    FiContext, FiContextFlags, FiContextInfo, FiDispatchInfo, FiPrepareInfo, FiTransferFunction,
+};
+pub use validation::{FiContextError, FiDispatchError};
 
 /// The main FSR3 upscaler context.
 ///

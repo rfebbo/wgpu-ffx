@@ -38,6 +38,9 @@ struct ShaderPathConfig {
     prefix: Option<String>,
     #[serde(default)]
     suffix: Option<String>,
+    /// Shader file stems compiled without `-O` (spirv-opt's output for them trips naga's SPIR-V frontend).
+    #[serde(default)]
+    unoptimized: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -94,6 +97,7 @@ struct ShaderPermutation {
     permutation_id: String,
     defines: Vec<(String, String)>,
     output_directory: Utf8PathBuf,
+    optimize: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -348,6 +352,7 @@ fn generate_permutations_for_config(
                 permutation_id,
                 defines,
                 output_directory: output_directory.to_path_buf(),
+                optimize: !config.path.unoptimized.iter().any(|stem| stem == shader_stem),
             });
         }
     }
@@ -403,7 +408,9 @@ fn compile_single_permutation(permutation: &ShaderPermutation) -> Result<Compila
     }
 
     cmd.arg("-fshader-stage=comp");
-    cmd.arg("-O");
+    if permutation.optimize {
+        cmd.arg("-O");
+    }
     cmd.arg(&permutation.shader_file);
     cmd.arg("-o");
     cmd.arg("-");

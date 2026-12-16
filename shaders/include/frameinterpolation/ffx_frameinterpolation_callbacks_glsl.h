@@ -215,7 +215,25 @@
 ///////////////////////////////////////////////
 
 
-layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
+// wgpu-ffx: each pass names its sampler binding (wgpu caps binding indices below 1000).
+#if defined(FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP)
+layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SAMPLER_LINEAR_CLAMP) uniform sampler s_LinearClamp;
+#endif
+
+// wgpu-ffx: naga's SPIR-V frontend has no OpImageTexelPointer, so the r32ui images that FSR3 updates with
+// image atomics (reconstructed depths, game and optical-flow vector fields) are storage buffers here, laid
+// out row-major with a stride of MaxRenderSize().x. Reads outside that rectangle return 0 (what an
+// out-of-bounds texelFetch returns in D3D12) and writes outside it are dropped.
+#if defined(FFX_FRAMEINTERPOLATION_BIND_CB_FRAMEINTERPOLATION)
+FfxBoolean FfxFiBufferInBounds(FfxInt32x2 iPxPos)
+{
+    return all(greaterThanEqual(iPxPos, FfxInt32x2(0, 0))) && all(lessThan(iPxPos, GetMaxRenderSize()));
+}
+FfxUInt32 FfxFiBufferIndex(FfxInt32x2 iPxPos)
+{
+    return FfxUInt32(iPxPos.y * GetMaxRenderSize().x + iPxPos.x);
+}
+#endif
 
   ///////////////////////////////////////////////
  // declare SRVs and SRV accessors
@@ -266,20 +284,28 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME)  uniform utexture2D  r_reconstructed_depth_previous_frame;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME) readonly buffer RReconstructedDepthPreviousFrame_t
+    {
+        FfxUInt32 data[];
+    } r_reconstructed_depth_previous_frame;
 
     FfxFloat32 LoadReconstructedDepthPreviousFrame(FFX_PARAMETER_IN FfxInt32x2 iPxInput)
     {
-        return ffxAsFloat(texelFetch(r_reconstructed_depth_previous_frame, iPxInput, 0).x);
+        if (!FfxFiBufferInBounds(iPxInput)) return 0.0;
+        return ffxAsFloat(r_reconstructed_depth_previous_frame.data[FfxFiBufferIndex(iPxInput)]);
     }
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME)  uniform utexture2D  r_reconstructed_depth_interpolated_frame;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME) readonly buffer RReconstructedDepthInterpolatedFrame_t
+    {
+        FfxUInt32 data[];
+    } r_reconstructed_depth_interpolated_frame;
 
     FfxFloat32 LoadEstimatedInterpolationFrameDepth(FFX_PARAMETER_IN FfxInt32x2 iPxInput)
     {
-        return ffxAsFloat(texelFetch(r_reconstructed_depth_interpolated_frame, iPxInput, 0).x);
+        if (!FfxFiBufferInBounds(iPxInput)) return 0.0;
+        return ffxAsFloat(r_reconstructed_depth_interpolated_frame.data[FfxFiBufferIndex(iPxInput)]);
     }
 #endif
 
@@ -298,13 +324,14 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 
 #if defined(FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X) && \
     defined(FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y)
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X)  uniform utexture2D  r_game_motion_vector_field_x;
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y)  uniform utexture2D  r_game_motion_vector_field_y;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_X) readonly buffer RGameMotionVectorFieldX_t { FfxUInt32 data[]; } r_game_motion_vector_field_x;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_GAME_MOTION_VECTOR_FIELD_Y) readonly buffer RGameMotionVectorFieldY_t { FfxUInt32 data[]; } r_game_motion_vector_field_y;
 
     FfxUInt32x2 LoadGameFieldMv(FFX_PARAMETER_IN FfxInt32x2 iPxSample)
     {
-        FfxUInt32 packedX = texelFetch(r_game_motion_vector_field_x, iPxSample, 0).x;
-        FfxUInt32 packedY = texelFetch(r_game_motion_vector_field_y, iPxSample, 0).x;
+        if (!FfxFiBufferInBounds(iPxSample)) return FfxUInt32x2(0, 0);
+        FfxUInt32 packedX = r_game_motion_vector_field_x.data[FfxFiBufferIndex(iPxSample)];
+        FfxUInt32 packedY = r_game_motion_vector_field_y.data[FfxFiBufferIndex(iPxSample)];
 
         return FfxUInt32x2(packedX, packedY);
     }
@@ -312,13 +339,14 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 
 #if defined(FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X) && \
     defined(FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y)
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X)  uniform utexture2D  r_optical_flow_motion_vector_field_x;
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y)  uniform utexture2D  r_optical_flow_motion_vector_field_y;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X) readonly buffer ROpticalFlowMotionVectorFieldX_t { FfxUInt32 data[]; } r_optical_flow_motion_vector_field_x;
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y) readonly buffer ROpticalFlowMotionVectorFieldY_t { FfxUInt32 data[]; } r_optical_flow_motion_vector_field_y;
 
     FfxUInt32x2 LoadOpticalFlowFieldMv(FFX_PARAMETER_IN FfxInt32x2 iPxSample)
     {
-        FfxUInt32 packedX = texelFetch(r_optical_flow_motion_vector_field_x, iPxSample, 0).x;
-        FfxUInt32 packedY = texelFetch(r_optical_flow_motion_vector_field_y, iPxSample, 0).x;
+        if (!FfxFiBufferInBounds(iPxSample)) return FfxUInt32x2(0, 0);
+        FfxUInt32 packedX = r_optical_flow_motion_vector_field_x.data[FfxFiBufferIndex(iPxSample)];
+        FfxUInt32 packedY = r_optical_flow_motion_vector_field_y.data[FfxFiBufferIndex(iPxSample)];
 
         return FfxUInt32x2(packedX, packedY);
     }
@@ -351,6 +379,12 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
     {
         return texelFetch(r_optical_flow_confidence, iPxPos, 0).y;
     }
+#else
+    // wgpu-ffx: FSR3 binds a null resource here (the optical flow has no confidence output), which reads 0.
+    FfxFloat32 LoadOpticalFlowConfidence(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
+    {
+        return 0.0;
+    }
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_GLOBAL_MOTION
@@ -363,11 +397,12 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_SCENE_CHANGE_DETECTION
-    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_SCENE_CHANGE_DETECTION)  uniform utexture2D  r_optical_flow_scd;
+    // wgpu-ffx: the optical flow's scene change output is a 3-element storage buffer (it is updated with atomics).
+    layout (set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_SRV_OPTICAL_FLOW_SCENE_CHANGE_DETECTION) readonly buffer ROpticalFlowScd_t { FfxUInt32 data[]; } r_optical_flow_scd;
 
     FfxUInt32 LoadOpticalFlowSceneChangeDetection(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return texelFetch(r_optical_flow_scd, iPxPos, 0).x;
+        return r_optical_flow_scd.data[iPxPos.x];
     }
 
     FfxBoolean HasSceneChanged()
@@ -381,7 +416,7 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
         {
             // Report that the scene is changed if the change was detected in any of the
             // 4 previous frames (0xfu - covers 4 history bits).
-            return ((texelFetch(r_optical_flow_scd, FfxInt32x2(SCD_OUTPUT_HISTORY_BITS_SLOT, 0), 0).x) & 0xfu) != 0;
+            return (r_optical_flow_scd.data[SCD_OUTPUT_HISTORY_BITS_SLOT] & 0xfu) != 0;
         }
     }
 #endif
@@ -482,7 +517,13 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 // declare UAVs and UAV accessors
 ///////////////////////////////////////////////
 #ifdef FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT /* app controlled format */)  uniform image2D    rw_output;
+    // wgpu-ffx: storage images need a declared format; the output is rgba16f or, with
+    // FFX_FRAMEINTERPOLATION_OPTION_OUTPUT_UNORM8, rgba8 (SDR swapchains).
+#if FFX_FRAMEINTERPOLATION_OPTION_OUTPUT_UNORM8
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT, rgba8)  uniform image2D    rw_output;
+#else
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OUTPUT, rgba16f)  uniform image2D    rw_output;
+#endif
 
     FfxFloat32x4 RWLoadFrameinterpolationOutput(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
@@ -524,47 +565,52 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME, r32ui)  uniform uimage2D    rw_reconstructed_depth_previous_frame;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_PREVIOUS_FRAME) buffer RwReconstructedDepthPreviousFrame_t { FfxUInt32 data[]; } rw_reconstructed_depth_previous_frame;
 
     FfxFloat32 RWLoadReconstructedDepthPreviousFrame(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return ffxAsFloat(imageLoad(rw_reconstructed_depth_previous_frame, iPxPos).x);
+        if (!FfxFiBufferInBounds(iPxPos)) return 0.0;
+        return ffxAsFloat(rw_reconstructed_depth_previous_frame.data[FfxFiBufferIndex(iPxPos)]);
     }
 
     void UpdateReconstructedDepthPreviousFrame(FfxInt32x2 iPxSample, FfxFloat32 fDepth)
     {
         FfxUInt32 uDepth = ffxAsUInt32(fDepth);
+        if (!FfxFiBufferInBounds(iPxSample)) return;
 
 #if FFX_FRAMEINTERPOLATION_OPTION_INVERTED_DEPTH
-        imageAtomicMax(rw_reconstructed_depth_previous_frame, iPxSample, uDepth);
+        atomicMax(rw_reconstructed_depth_previous_frame.data[FfxFiBufferIndex(iPxSample)], uDepth);
 #else
-        imageAtomicMin(rw_reconstructed_depth_previous_frame, iPxSample, uDepth);  // min for standard, max for inverted depth
+        atomicMin(rw_reconstructed_depth_previous_frame.data[FfxFiBufferIndex(iPxSample)], uDepth);  // min for standard, max for inverted depth
 #endif
     }
 #endif
 
 #ifdef FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME, r32ui)  uniform uimage2D    rw_reconstructed_depth_interpolated_frame;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_RECONSTRUCTED_DEPTH_INTERPOLATED_FRAME) buffer RwReconstructedDepthInterpolatedFrame_t { FfxUInt32 data[]; } rw_reconstructed_depth_interpolated_frame;
     
     FfxFloat32 RWLoadReconstructedDepthInterpolatedFrame(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return ffxAsFloat(imageLoad(rw_reconstructed_depth_interpolated_frame, iPxPos).x);
+        if (!FfxFiBufferInBounds(iPxPos)) return 0.0;
+        return ffxAsFloat(rw_reconstructed_depth_interpolated_frame.data[FfxFiBufferIndex(iPxPos)]);
     }
 
     void StoreReconstructedDepthInterpolatedFrame(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxFloat32 value)
     {
         FfxUInt32 uDepth                                  = ffxAsUInt32(value);
-        imageStore(rw_reconstructed_depth_interpolated_frame, iPxPos, FfxUInt32x4(uDepth, 0, 0, 0));
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        rw_reconstructed_depth_interpolated_frame.data[FfxFiBufferIndex(iPxPos)] = uDepth;
     }
 
     void UpdateReconstructedDepthInterpolatedFrame(FfxInt32x2 iPxSample, FfxFloat32 fDepth)
     {
         FfxUInt32 uDepth = ffxAsUInt32(fDepth);
+        if (!FfxFiBufferInBounds(iPxSample)) return;
 
 #if FFX_FRAMEINTERPOLATION_OPTION_INVERTED_DEPTH
-        imageAtomicMax(rw_reconstructed_depth_interpolated_frame, iPxSample, uDepth);
+        atomicMax(rw_reconstructed_depth_interpolated_frame.data[FfxFiBufferIndex(iPxSample)], uDepth);
 #else
-        imageAtomicMin(rw_reconstructed_depth_interpolated_frame, iPxSample, uDepth);  // min for standard, max for inverted depth
+        atomicMin(rw_reconstructed_depth_interpolated_frame.data[FfxFiBufferIndex(iPxSample)], uDepth);  // min for standard, max for inverted depth
 #endif
     }
 #endif
@@ -586,39 +632,45 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 #if defined(FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_X) && \
     defined(FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_Y)
 
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_X, r32ui)  uniform uimage2D    rw_game_motion_vector_field_x;
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_Y, r32ui)  uniform uimage2D    rw_game_motion_vector_field_y;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_X) buffer RwGameMotionVectorFieldX_t { FfxUInt32 data[]; } rw_game_motion_vector_field_x;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_GAME_MOTION_VECTOR_FIELD_Y) buffer RwGameMotionVectorFieldY_t { FfxUInt32 data[]; } rw_game_motion_vector_field_y;
 
     FfxUInt32 RWLoadGameMotionVectorFieldX(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return imageLoad(rw_game_motion_vector_field_x, iPxPos).x;
+        if (!FfxFiBufferInBounds(iPxPos)) return 0;
+        return rw_game_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)];
     }
 
     void StoreGameMotionVectorFieldX(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32 val)
     {
-        imageStore(rw_game_motion_vector_field_x, iPxPos, FfxUInt32x4(val, 0, 0, 0));
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        rw_game_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)] = val;
     }
 
     FfxUInt32 RWLoadGameMotionVectorFieldY(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return imageLoad(rw_game_motion_vector_field_y, iPxPos).x;
+        if (!FfxFiBufferInBounds(iPxPos)) return 0;
+        return rw_game_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)];
     }
 
     void StoreGameMotionVectorFieldY(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32 val)
     {
-        imageStore(rw_game_motion_vector_field_y, iPxPos, FfxUInt32x4(val, 0, 0, 0));
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        rw_game_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)] = val;
     }
 
     void UpdateGameMotionVectorField(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32x2 packedVector)
     {
-        imageAtomicMax(rw_game_motion_vector_field_x, iPxPos, packedVector.x);
-        imageAtomicMax(rw_game_motion_vector_field_y, iPxPos, packedVector.y);
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        atomicMax(rw_game_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)], packedVector.x);
+        atomicMax(rw_game_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)], packedVector.y);
     }
 
     FfxUInt32 UpdateGameMotionVectorFieldEx(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32x2 packedVector)
     {
-        FfxUInt32 uPreviousValueX = imageAtomicMax(rw_game_motion_vector_field_x, iPxPos, packedVector.x);
-        FfxUInt32 uPreviousValueY = imageAtomicMax(rw_game_motion_vector_field_y, iPxPos, packedVector.y);
+        if (!FfxFiBufferInBounds(iPxPos)) return 0;
+        FfxUInt32 uPreviousValueX = atomicMax(rw_game_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)], packedVector.x);
+        FfxUInt32 uPreviousValueY = atomicMax(rw_game_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)], packedVector.y);
 
         const FfxUInt32 uExistingVectorFieldEntry = ffxMax(uPreviousValueX, uPreviousValueY);
 
@@ -629,29 +681,34 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
 #if defined(FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X) && \
     defined(FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y)
 
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X, r32ui)  uniform uimage2D    rw_optical_flow_motion_vector_field_x;
-	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y, r32ui)  uniform uimage2D    rw_optical_flow_motion_vector_field_y;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_X) buffer RwOpticalFlowMotionVectorFieldX_t { FfxUInt32 data[]; } rw_optical_flow_motion_vector_field_x;
+	layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_OPTICAL_FLOW_MOTION_VECTOR_FIELD_Y) buffer RwOpticalFlowMotionVectorFieldY_t { FfxUInt32 data[]; } rw_optical_flow_motion_vector_field_y;
 
     FfxUInt32 RWLoadOpticalflowMotionVectorFieldX(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return imageLoad(rw_optical_flow_motion_vector_field_x, iPxPos).x;
+        if (!FfxFiBufferInBounds(iPxPos)) return 0;
+        return rw_optical_flow_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)];
     }
     void StoreOpticalflowMotionVectorFieldX(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32 val)
     {
-        imageStore(rw_optical_flow_motion_vector_field_x, iPxPos, FfxUInt32x4(val, 0, 0, 0));
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        rw_optical_flow_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)] = val;
     }
     FfxUInt32 RWLoadOpticalflowMotionVectorFieldY(FFX_PARAMETER_IN FfxInt32x2 iPxPos)
     {
-        return imageLoad(rw_optical_flow_motion_vector_field_y, iPxPos).x;
+        if (!FfxFiBufferInBounds(iPxPos)) return 0;
+        return rw_optical_flow_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)];
     }
     void StoreOpticalflowMotionVectorFieldY(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32 val)
     {
-        imageStore(rw_optical_flow_motion_vector_field_y, iPxPos, FfxUInt32x4(val, 0, 0, 0));
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        rw_optical_flow_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)] = val;
     }
     void UpdateOpticalflowMotionVectorField(FFX_PARAMETER_IN FfxInt32x2 iPxPos, FFX_PARAMETER_IN FfxUInt32x2 packedVector)
     {
-        imageAtomicMax(rw_optical_flow_motion_vector_field_x, iPxPos, packedVector.x);
-        imageAtomicMax(rw_optical_flow_motion_vector_field_y, iPxPos, packedVector.y);
+        if (!FfxFiBufferInBounds(iPxPos)) return;
+        atomicMax(rw_optical_flow_motion_vector_field_x.data[FfxFiBufferIndex(iPxPos)], packedVector.x);
+        atomicMax(rw_optical_flow_motion_vector_field_y.data[FfxFiBufferIndex(iPxPos)], packedVector.y);
     }
 #endif
 
@@ -696,7 +753,10 @@ layout (set = 0, binding = 1000) uniform sampler s_LinearClamp;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_2,  rgba16f)           uniform image2D  rw_inpainting_pyramid2;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_3,  rgba16f)           uniform image2D  rw_inpainting_pyramid3;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_4,  rgba16f)           uniform image2D  rw_inpainting_pyramid4;
-    layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_5,  rgba16f)  coherent uniform image2D  rw_inpainting_pyramid5;
+    // wgpu-ffx: no `coherent` here, naga only accepts memory decorations on storage buffers. Only SPD's
+    // last workgroup reads this mip, after every other workgroup's atomic increment of the counter, and
+    // it has not read these texels before, so no stale cache line can be hit.
+    layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_5,  rgba16f)           uniform image2D  rw_inpainting_pyramid5;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_6,  rgba16f)           uniform image2D  rw_inpainting_pyramid6;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_7,  rgba16f)           uniform image2D  rw_inpainting_pyramid7;
     layout(set = 0, binding = FFX_FRAMEINTERPOLATION_BIND_UAV_INPAINTING_PYRAMID_MIPMAP_8,  rgba16f)           uniform image2D  rw_inpainting_pyramid8;
